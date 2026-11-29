@@ -41,7 +41,10 @@ class CompletedAlgorithm(V2Supervised):
         return PayloadMetadata("fixture-data")
 
     def train_supervised(self, request):
+        import logging
+
         outcomes = request.labels.read()["boolean_value"]
+        logging.getLogger(__name__).info("fitting on %d labels", len(outcomes))
         alpha = self.config.smoothing
         probability = (outcomes.sum() + alpha) / (len(outcomes) + 2 * alpha)
         (request.output.directory / "probability.txt").write_text(str(probability))
@@ -103,6 +106,8 @@ IMPLEMENTATIONS["supervised"] = CompletedAlgorithm
         output_supervised_algorithm_dir=algorithm,
     )
     assert result.returncode == 0, result.stderr
+    # The generated CLI configures logging, so a step's progress records reach its output.
+    assert f"INFO {slug}.{slug}: fitting on 3 labels" in result.stderr
     args = {
         "input_data_dir": data,
         "input_supervised_algorithm_dir": algorithm,
