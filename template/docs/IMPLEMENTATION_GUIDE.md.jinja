@@ -50,6 +50,13 @@ preprocessing, cohort/key adaptation, explicit key association, coverage). Resol
 acceptable. The package name `{{ algorithm_slug }}` must not shadow the source's distribution or import name
 (for example `genhpf_meds`, not `genhpf`); otherwise both cannot be installed together.
 
+When you reimplement, or the source has no pipeline for a step, prefer standard MEDS tooling over bespoke code
+for standard steps: [MEDS-Transforms](https://github.com/mmcdermott/MEDS_transforms) stages for code filtering,
+normalization, quantile binning and time-delta tokens, and
+[meds-torch-data](https://github.com/mmcdermott/meds-torch-data) for tensorized loading, pinned like any other
+dependency. Use them only where they reproduce the source's representation; keep algorithm-specific tokens and
+transformations in this package, and record in `IMPLEMENTATION_REPORT.md` which steps use which tool.
+
 ## 2. Justify the algorithm profile
 
 This repository declares `{{ profiles | join(', ') }}`. Justify each profile separately. Confirm that its commands match the source's actual
