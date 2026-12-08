@@ -233,14 +233,14 @@ wheels = [
 
 [[package]]
 name = "meds-algorithm"
-version = "0.4.0a7"
+version = "0.4.0a8"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pyyaml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/32/7d/81c12e0dd6bb3a13abfc841375e7ce607e95787a10b52f006f697b4fd4c5/meds_algorithm-0.4.0a7.tar.gz", hash = "sha256:51fab108fabcc7cd304471db6e504d29e09f5685a0f93c58284111dea49f6650", size = 200608, upload-time = "2026-11-25T03:25:06.496Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/93/58/9447bdcb1766a2ac19ae693ffa9cd8783c181efa6922f8aa64836fb204cd/meds_algorithm-0.4.0a8.tar.gz", hash = "sha256:90d2b5524b668b8af0912c595742a031a019a38d26ce8a45481fb3909fe3bc7f", size = 201862, upload-time = "2026-12-08T21:22:45.686Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/46/42/c4816562c5f6730ca57752382bd1b16a7508166483382936a99e0a44fbca/meds_algorithm-0.4.0a7-py3-none-any.whl", hash = "sha256:033865a6b0c151de1d0d7554fec45349fbf6da9cbf9ba24b98e9c72a39d631ff", size = 110977, upload-time = "2026-11-25T03:25:05.066Z" },
+    { url = "https://files.pythonhosted.org/packages/a3/2a/900ed1d00c701923e7ab8a4ce2a9dc100aebd380a158e9c9bd54f34f5f09/meds_algorithm-0.4.0a8-py3-none-any.whl", hash = "sha256:350f20e177633294b3c70f90159d1ab51918f5d17d9d2dc22f0a85c62563cac9", size = 111731, upload-time = "2026-12-08T21:22:44.277Z" },
 ]
 
 [package.optional-dependencies]
@@ -282,7 +282,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "meds-algorithm", extras = ["conformance", "orchestration"], specifier = "==0.4.0a7" },
+    { name = "meds-algorithm", extras = ["conformance", "orchestration"], specifier = "==0.4.0a8" },
     { name = "polars", specifier = ">=1" },
     { name = "pyarrow", specifier = ">=15" },
     { name = "pytest", specifier = ">=8" },
