@@ -169,6 +169,23 @@ def test_primary_behavior_is_a_required_failing_placeholder(tmp_path):
     assert "selected codes, vocabulary, predicates, or derived features" in test
 
 
+@pytest.mark.parametrize("profile", ["supervised", "finetune", "probe"])
+def test_fitting_steps_show_run_reporting_and_guide_explains_flops(tmp_path, profile):
+    dst = tmp_path / "run-reporting"
+    slug = render(dst, profile)
+    source = (dst / f"src/{slug}/{slug}.py").read_text()
+    fitting = f"train_{profile}"
+    method = source.split(f"def {fitting}(", 1)[1].split("\n    def ", 1)[0]
+    assert "report_training(" in method and "report_compute(" in method
+    assert "if self.config.report_top_features:" in method
+    guide = (dst / "docs/IMPLEMENTATION_GUIDE.md").read_text()
+    section = guide.split("### Report run facts", 1)[1].split("\n### ", 1)[0]
+    for phrase in ("6 * n_params * n_tokens", "2 * n_params * n_tokens", "FlopCounterMode", "`estimate`"):
+        assert phrase in section
+    assert "off by default" in section and "min_subjects" in section
+    assert "report_top_features" in (dst / "AGENTS.md").read_text()
+
+
 def test_predicates_are_external_not_a_rendered_semantic_format(tmp_path):
     dst = tmp_path / "without-predicates"
     render(dst, "supervised", uses_predicates=False)

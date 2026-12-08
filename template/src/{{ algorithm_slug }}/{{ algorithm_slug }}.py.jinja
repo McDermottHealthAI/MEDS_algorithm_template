@@ -39,6 +39,13 @@ class {{ algorithm_class }}({% for profile in profiles %}{{ {'supervised': 'Supe
 {% endif %}
 {% if 'supervised' in profiles %}    def train_supervised(self, request: TrainSupervisedRequest) -> PayloadMetadata:
         """Write payload into request.output.directory; return its format and version."""
+        # After fitting, report how it ended and what it cost (guide: "Report run facts"), using
+        # `from meds_algorithm import report_compute, report_top_features, report_training`:
+        #   report_training("early_stopped", n_iterations=epochs_run, best_iteration=best_epoch)
+        #   report_compute(flops_total=6 * n_params * n_tokens_seen, method="analytic")
+        # Top features name codes: report them only when an off-by-default config flag enables it.
+        #   if self.config.report_top_features:
+        #       report_top_features(zip(codes, importances, n_train_subjects_per_code))
         raise NotImplementedError("Implement {{ algorithm_class }}.train_supervised")
 {% endif %}
 {% if 'supervised' in profiles %}    def predict_supervised(self, request: PredictSupervisedRequest) -> PayloadMetadata:
@@ -47,10 +54,24 @@ class {{ algorithm_class }}({% for profile in profiles %}{{ {'supervised': 'Supe
 {% endif %}
 {% if 'finetune' in profiles or 'probe' in profiles or 'zero_shot_direct' in profiles or 'zero_shot_materialized' in profiles %}    def pretrain(self, request: PretrainRequest) -> PayloadMetadata:
         """Write payload into request.output.directory; return its format and version."""
+        # After fitting, report how it ended and what it cost (guide: "Report run facts"), using
+        # `from meds_algorithm import report_compute, report_top_features, report_training`:
+        #   report_training("early_stopped", n_iterations=epochs_run, best_iteration=best_epoch)
+        #   report_compute(flops_total=6 * n_params * n_tokens_seen, method="analytic")
+        # Top features name codes: report them only when an off-by-default config flag enables it.
+        #   if self.config.report_top_features:
+        #       report_top_features(zip(codes, importances, n_train_subjects_per_code))
         raise NotImplementedError("Implement {{ algorithm_class }}.pretrain")
 {% endif %}
 {% if 'finetune' in profiles %}    def train_finetune(self, request: TrainFinetuneRequest) -> PayloadMetadata:
         """Write payload into request.output.directory; return its format and version."""
+        # After fitting, report how it ended and what it cost (guide: "Report run facts"), using
+        # `from meds_algorithm import report_compute, report_top_features, report_training`:
+        #   report_training("early_stopped", n_iterations=epochs_run, best_iteration=best_epoch)
+        #   report_compute(flops_total=6 * n_params * n_tokens_seen, method="analytic")
+        # Top features name codes: report them only when an off-by-default config flag enables it.
+        #   if self.config.report_top_features:
+        #       report_top_features(zip(codes, importances, n_train_subjects_per_code))
         raise NotImplementedError("Implement {{ algorithm_class }}.train_finetune")
 {% endif %}
 {% if 'finetune' in profiles %}    def predict_finetune(self, request: PredictFinetuneRequest) -> PayloadMetadata:
@@ -63,6 +84,13 @@ class {{ algorithm_class }}({% for profile in profiles %}{{ {'supervised': 'Supe
 {% endif %}
 {% if 'probe' in profiles %}    def train_probe(self, request: TrainProbeRequest) -> PayloadMetadata:
         """Write payload into request.output.directory; return its format and version."""
+        # After fitting, report how it ended and what it cost (guide: "Report run facts"), using
+        # `from meds_algorithm import report_compute, report_top_features, report_training`:
+        #   report_training("early_stopped", n_iterations=epochs_run, best_iteration=best_epoch)
+        #   report_compute(flops_total=6 * n_params * n_tokens_seen, method="analytic")
+        # Top features name codes: report them only when an off-by-default config flag enables it.
+        #   if self.config.report_top_features:
+        #       report_top_features(zip(codes, importances, n_train_subjects_per_code))
         raise NotImplementedError("Implement {{ algorithm_class }}.train_probe")
 {% endif %}
 {% if 'probe' in profiles %}    def predict_probe(self, request: PredictProbeRequest) -> PayloadMetadata:
