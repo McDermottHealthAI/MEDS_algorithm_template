@@ -40,5 +40,11 @@ def fitted_codes(artifacts: Mapping[str, Path]) -> set[str]:
 
 
 def prepare_meds_dev_run(meds_dev, tmp_path, *, profile: str):
-    """Return ``MEDSDevRun(args, predictions_dir, labels_dir, splits)`` for this implementation."""
+    """Return ``MEDSDevRun(args, predictions_dir, labels_dir, splits)`` for this implementation.
+
+    ``args`` follow ``meds-dev-model model=<registered>``, which runs every step of the profile in one call:
+    ``dataset_name=``, ``dataset_dir=``, ``task_name=``, ``labels_dir=`` and ``output_dir=`` (plus
+    ``predicates_path=`` when the steps use it, and ``demo=true`` for a small run). The held-out predictions
+    are then under ``<output_dir>/<dataset_name>/<task_name>/predict/output/predictions``.
+    """
     raise NotImplementedError("Configure the selected algorithm profile's real MEDS-DEV run")

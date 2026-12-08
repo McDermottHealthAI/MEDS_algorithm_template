@@ -82,10 +82,10 @@ def test_renders_six_algorithm_profiles(tmp_path, profile):
     assert not (dst / "src/meds_algorithm_contract").exists()
     assert not (dst / "src/meds_algorithm").exists()
     assert compileall.compile_dir(dst, quiet=1, force=True)
-    assert yaml.safe_load((dst / "algorithms" / profile / "model.yaml").read_text())["commands"][
-        "supervised"
-    ]["predict"]
-    assert "{predicates_path}" in (dst / "algorithms" / profile / "model.yaml").read_text()
+    descriptor = yaml.safe_load((dst / "algorithms" / profile / "model.yaml").read_text())
+    assert descriptor["profile"] == profile
+    assert list(descriptor["steps"]) == ALGORITHM_PROFILES[profile]
+    assert "{predicates_path}" in descriptor["steps"]["preprocess_data"]
 
     env = {**os.environ, "PYTHONPATH": str(dst / "src")}
     command_list = subprocess.run(
@@ -244,19 +244,21 @@ def test_meds_dev_predicates_capability_is_explicit(tmp_path):
     integration = load_integration_module(dst)
     checkout = tmp_path / "MEDS-DEV"
     config = checkout / "src/MEDS_DEV/configs/_run_model.yaml"
-    implementation = checkout / "src/MEDS_DEV/models/__init__.py"
+    steps = checkout / "src/MEDS_DEV/models/steps.py"
     config.parent.mkdir(parents=True)
-    implementation.parent.mkdir(parents=True)
     config.write_text("predicates_path: null\n")
-    implementation.write_text('format_kwargs["predicates_path"] = str(cfg.predicates_path)\n')
+    with pytest.raises(AssertionError, match="PR #380"):
+        integration.assert_meds_dev_predicates_capability(checkout)
+    steps.parent.mkdir(parents=True)
+    steps.write_text('COMMON_VARIABLES = frozenset({"predicates_path"})\n')
     integration.assert_meds_dev_predicates_capability(checkout)
-    implementation.write_text("format_kwargs = {}\n")
+    steps.write_text("COMMON_VARIABLES = frozenset()\n")
     with pytest.raises(AssertionError, match="PR #325"):
         integration.assert_meds_dev_predicates_capability(checkout)
 
     with pytest.raises(AssertionError, match="PR #330"):
         integration.assert_meds_dev_task_criteria_capability(checkout)
-    implementation.write_text('format_kwargs["task_criteria_path"] = str(task_criteria_path)\n')
+    steps.write_text('TASK_VARIABLES = frozenset({"labels_dir", "task_criteria_path"})\n')
     integration.assert_meds_dev_task_criteria_capability(checkout)
 
 
@@ -304,11 +306,11 @@ def test_meds_dev_ref_is_checked_out_in_clone(tmp_path, monkeypatch):
         if command[1] == "clone":
             checkout = Path(command[-1])
             config = checkout / "src/MEDS_DEV/configs/_run_model.yaml"
-            implementation = checkout / "src/MEDS_DEV/models/__init__.py"
+            steps = checkout / "src/MEDS_DEV/models/steps.py"
             config.parent.mkdir(parents=True)
-            implementation.parent.mkdir(parents=True)
+            steps.parent.mkdir(parents=True)
             config.write_text("predicates_path: null\n")
-            implementation.write_text('format_kwargs["predicates_path"] = str(cfg.predicates_path)\n')
+            steps.write_text('COMMON_VARIABLES = frozenset({"predicates_path"})\n')
 
     monkeypatch.delenv("MEDS_DEV_DIR", raising=False)
     monkeypatch.setenv("MEDS_DEV_REF", "test-predicates-ref")
@@ -380,7 +382,8 @@ def test_only_zero_shot_profiles_receive_the_task(tmp_path, profile):
     dst = tmp_path / profile
     render(dst, profile)
     algorithm_yaml = (dst / "algorithms" / profile / "model.yaml").read_text()
-    predict = yaml.safe_load(algorithm_yaml)["commands"]["supervised"]["predict"]
+    steps = yaml.safe_load(algorithm_yaml)["steps"]
+    predict = steps[ALGORITHM_PROFILES[profile][-1]]
     slurm = (dst / "slurm/config.sh").read_text()
     end_to_end = (
         Path(__import__("meds_algorithm.conformance.end_to_end", fromlist=["__file__"]).__file__)
@@ -407,16 +410,15 @@ def test_only_zero_shot_profiles_receive_the_task(tmp_path, profile):
                 line for line in slurm.splitlines() if line.strip().startswith("infer_trajectories)")
             )
             assert "TASK_CRITERIA_FILE" not in infer_line
-            infer = predict.splitlines()[0]
+            infer = steps["infer_trajectories"]
             assert infer.startswith(
                 "v2-zero-shot-materialized infer_trajectories --profile zero_shot_materialized"
             )
             assert "task_criteria_path" not in infer, "materialized infer is task-independent"
-            assert "splits=[{split}]" in infer, "materialized infer must score only the evaluated split"
-            materialized_predict = predict.splitlines()[1]
-            assert "external_meds_dir={dataset_dir}" in materialized_predict, (
-                "the task is evaluated on real history"
-            )
+            # MEDS-DEV gives {split} to the predict step only: futures cover held_out, its default split.
+            assert "splits=[held_out]" in infer, "materialized infer must score only the evaluated split"
+            assert "input_trajectories_dir={infer_trajectories_dir}/trajectories" in predict
+            assert "external_meds_dir={dataset_dir}" in predict, "the task is evaluated on real history"
             assert "external_meds_dir=" in predict_line
         else:
             assert "class ZeroShotTranslator(ABC)" in guide, (
@@ -560,10 +562,10 @@ def test_task_spec_ledger_and_label_blind_index(tmp_path, monkeypatch):
 def test_predictions_and_cli_lists_follow_meds_dev(tmp_path, profile):
     dst = tmp_path / profile
     slug = render(dst, profile)
-    predict = yaml.safe_load((dst / "algorithms" / profile / "model.yaml").read_text())["commands"][
-        "supervised"
-    ]["predict"]
-    assert "output_predictions_dir={output_dir}/predictions" in predict, "never replace MEDS-DEV's output_dir"
+    steps = yaml.safe_load((dst / "algorithms" / profile / "model.yaml").read_text())["steps"]
+    predict = steps[ALGORITHM_PROFILES[profile][-1]]
+    assert "output_predictions_dir={step_dir}/predictions" in predict, "never replace MEDS-DEV's step_dir"
+    assert all("{output_dir}" not in command for command in steps.values()), "the retired variable"
     probe = (
         f"import sys; sys.argv = ['x']; from {slug}.__main__ import _value; "
         "print(_value('[held_out]'), _value('[train, tuning]'), _value('[]'), _value('3'), _value('a'))"
@@ -600,7 +602,7 @@ def test_artifacts_are_siblings_and_slurm_lists_only_profile_commands(tmp_path, 
     assert "output_inference_subdir" not in algorithm_yaml and "input_inference_subdir" not in algorithm_yaml
     if profile in ("probe", "zero_shot_materialized"):
         kind = "embeddings" if profile == "probe" else "trajectories"
-        assert f"output_{kind}_dir={{output_dir}}/{kind}" in algorithm_yaml
+        assert f"output_{kind}_dir={{step_dir}}/{kind}" in algorithm_yaml
     slurm = (dst / "slurm/config.sh").read_text()
     cases = {line.strip().split(")")[0] for line in slurm.splitlines() if line.strip().endswith(";;")} - {"*"}
     assert cases == set(ALGORITHM_PROFILES[profile]), "the SLURM config lists exactly the profile's commands"

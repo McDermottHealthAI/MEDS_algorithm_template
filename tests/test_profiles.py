@@ -125,28 +125,43 @@ def test_descriptors_dispatch_only_their_profile_with_complete_arguments(multi):
     main = importlib.import_module("multi_algorithm.__main__")
     for profile in profiles:
         descriptor = yaml.safe_load((multi / "algorithms" / profile / "model.yaml").read_text())
-        commands = descriptor["commands"]
-        seen = set()
-        for group in commands.values():
-            for block in group.values():
-                for line in (block or "").splitlines():
-                    argv = shlex.split(line)
-                    assert argv[:1] == ["multi-algorithm"]
-                    assert argv[2:4] == ["--profile", profile]
-                    step = CommandName(argv[1])
-                    assert step in profiles[profile]
-                    pairs = [item.split("=", 1) for item in argv[4:]]
-                    assert len(pairs) == len({key for key, _ in pairs}), "duplicate argument"
-                    arguments = {key: main._value(value) for key, value in pairs}
-                    STEP_SPECS[step].validate(arguments)
-                    seen.add(step)
-        assert seen == set(profiles[profile])
-        if profile == "predict_only":
-            assert commands["supervised"]["train"] is None
-            assert "unsupervised" not in commands
+        assert descriptor["profile"] == profile
+        steps = descriptor["steps"]
+        assert list(steps) == [step.value for step in profiles[profile]]
+        for name, command in steps.items():
+            argv = shlex.split(command)
+            assert argv[:1] == ["multi-algorithm"]
+            assert argv[1] == name, "each step runs the command of its own name"
+            assert argv[2:4] == ["--profile", profile]
+            step = CommandName(argv[1])
+            pairs = [item.split("=", 1) for item in argv[4:]]
+            assert len(pairs) == len({key for key, _ in pairs}), "duplicate argument"
+            arguments = {key: main._value(value) for key, value in pairs}
+            STEP_SPECS[step].validate(arguments)
         if profile == "probe":
-            assert "splits=[train,tuning,held_out]" in commands["supervised"]["train"]
-            assert "input_embeddings_dir=" in commands["supervised"]["predict"]
+            assert "splits=[train,tuning,held_out]" in steps["infer_embeddings"]
+            assert "input_embeddings_dir={infer_embeddings_dir}/embeddings" in steps["predict_probe"]
+
+
+def test_descriptors_suggest_distinct_display_names(multi, tmp_path):
+    names = []
+    for profile in ALGORITHM_PROFILES:
+        metadata = yaml.safe_load((multi / "algorithms" / profile / "model.yaml").read_text())["metadata"]
+        assert metadata["display_name"].startswith("Minimal MEDS Algorithm (")
+        names.append(metadata["display_name"])
+    assert len(set(names)) == len(names)
+
+    single = tmp_path / "single"
+    run_copy(
+        str(TEMPLATE_REPO),
+        str(single),
+        data={"algorithm_name": "RETAIN: v2", "algorithm_slug": "retain", "profiles": ["probe"]},
+        defaults=True,
+        unsafe=True,
+        quiet=True,
+    )
+    metadata = yaml.safe_load((single / "algorithms/probe/model.yaml").read_text())["metadata"]
+    assert metadata["display_name"] == "RETAIN: v2", "one profile: the name alone, quoted as YAML needs"
 
 
 def test_registration_keeps_profile_descriptors_separate(multi, tmp_path):

@@ -13,7 +13,7 @@ contract-first MEDS algorithm repositories.
 
 Shared contracts and the canonical specification live in
 [`meds-algorithm`](https://github.com/McDermottHealthAI/meds-algorithm). Generated repositories pin its PyPI release
-`meds-algorithm==0.4.0a7` for reproducible installations.
+`meds-algorithm==0.4.0a8` for reproducible installations.
 The core owns the reusable infrastructure and conformance helpers; generated repositories import it directly.
 
 The template fixes the external contract—MEDS input, six algorithm profiles and standard arguments, typed
@@ -84,7 +84,7 @@ so the command remains usable if formatting/bootstrap tasks are added later.
 
 | Question | Meaning |
 |---|---|
-| `algorithm_name` | Human-readable algorithm name. |
+| `algorithm_name` | Human-readable algorithm name. Also the `metadata.display_name` of each `algorithms/<profile>/model.yaml` (the name the MEDS-DEV website shows), with the profile in parentheses when there are several profiles. |
 | `algorithm_slug` | Importable Python package and MEDS-DEV algorithm identifier. |
 | `package_name` | PyPI distribution name; defaults to the slug with hyphens, independently of the import/CLI. |
 | `repository_url`, `license_expression` | Canonical HTTPS URL and chosen SPDX license; may be blank initially but required for release, together with a LICENSE file. |
@@ -166,10 +166,11 @@ the same task definitions and labels. Selecting another full dataset does not ch
 Set `MEDS_DEV_DIR=/path/to/MEDS-DEV` to reuse a checkout and `MEDS_DEMO_DIR=/path/to/demo` to reuse the
 dataset. A bare test run never clones MEDS-DEV or downloads MIMIC data.
 
-Until MEDS-DEV PR #330 is merged, automatic integration provisioning pins its head commit
-`19a8aa3417fae3586b2e8f0f17aba19ddb0560d4`. That commit is on top of `dev`, so it supplies both the
-`predicates_path` passthrough (PR #325) and the `task_criteria_path` passthrough that zero-shot profiles
-use. Set `MEDS_DEV_REF` to select another revision containing those capabilities. Reused `MEDS_DEV_DIR`
+Automatic integration provisioning pins MEDS-DEV `main` at `ec074667122d11295a34cf8743fd713b45f00a81`
+(through `meds-algorithm`). It has the `profile`/`steps` `model.yaml` that generated descriptors use
+(PR #380), the `{predicates_path}` variable (PR #325), the `{task_criteria_path}` variable that zero-shot
+profiles use (PR #330) and `metadata.display_name` (PR #476). Set `MEDS_DEV_REF` to select another
+revision containing those capabilities. Reused `MEDS_DEV_DIR`
 checkouts are capability-checked rather than silently using a algorithm-side fallback. Only zero-shot
 repositories require `task_criteria_path`.
 
@@ -211,10 +212,15 @@ repositories. Files under `template/` are the generated payload; root tests
 validate that payload without imposing a algorithm implementation.
 
 Profile selection and the distinct version 4 step names are described in [profiles](https://meds-algorithm.readthedocs.io/en/latest/profiles/).
-See the [software contract](https://github.com/McDermottHealthAI/meds-algorithm/blob/v0.4.0a7/src/meds_algorithm/CONTRACT.md), [migration guide](https://meds-algorithm.readthedocs.io/en/latest/migration-v4/),
+See the [software contract](https://github.com/McDermottHealthAI/meds-algorithm/blob/v0.4.0a8/src/meds_algorithm/CONTRACT.md), [migration guide](https://meds-algorithm.readthedocs.io/en/latest/migration-v4/),
 and [shared-package assessment](https://meds-algorithm.readthedocs.io/en/latest/shared-package-assessment/).
 
 ## Changes
+
+### Unreleased
+
+- Generate projects using `meds-algorithm==0.4.0a8`. `algorithms/<profile>/model.yaml` is MEDS-DEV's `profile`/`steps`
+  format, which MEDS-DEV `main` requires, with a `metadata.display_name`. Regenerate or migrate existing descriptors.
 
 ### 0.4.0a4 (2026-11-24)
 
