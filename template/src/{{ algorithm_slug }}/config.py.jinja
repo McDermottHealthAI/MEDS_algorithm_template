@@ -16,4 +16,6 @@ class {{ algorithm_class }}Config(AlgorithmConfig):
     call super().validate() when extending inherited constraints. See the installed architecture guide.
     Inherited additional_predicates_file optionally extends dataset predicates during preprocessing.
     Select it per dataset in config_file; relative paths resolve against that configuration file.
+    If the algorithm can report top features (meds_algorithm.report_top_features), gate it behind a
+    field such as `report_top_features: bool = False`: feature codes are published only when enabled.
     """

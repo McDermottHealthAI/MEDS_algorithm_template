@@ -128,6 +128,53 @@ re-raise with an aggregate message). Do not log code names or vocabulary entries
 identify a patient in a small cohort. Paths, digests and configuration are fine. Logs are copied off
 clusters and into CI output, so treat them as shareable.
 
+### Report run facts
+
+Core measures wall time, memory and coarse hardware for every command. If the algorithm has already
+imported torch and initialized CUDA, core also measures GPU peak memory. Core never imports torch or
+initializes CUDA itself, so other frameworks get `resources.gpu: null`. Some facts only the algorithm
+knows. Report them from inside the method while the command runs; core writes them under the `reported`
+key of that command's `manifest.yaml`, and MEDS-DEV result packaging reads them from there. The installed specification
+(section 6.1, "Reported by the algorithm") is normative; this is how to fill it in.
+
+- **Training outcome.** In every fitting step (`train_*`, `pretrain`), call
+  `meds_algorithm.report_training(status, n_iterations=..., best_iteration=...)` once fitting ends.
+  `status` is one of `converged`, `max_iter` (the iteration budget ran out first), `early_stopped`,
+  `diverged`, `nan_loss` or `not_applicable` (nothing iterative was fitted). Iterations are your own unit:
+  epochs, optimizer steps, boosting rounds or solver iterations. State which unit you use in
+  `IMPLEMENTATION_REPORT.md`. Pass `best_iteration` when a checkpoint or round other than the last is kept.
+  Read the status from the fitting library when it reports one, for example a solver's convergence flag or
+  an early-stopping callback's best round. Do not infer it from the loss curve after the fact.
+- **Compute.** Call `meds_algorithm.report_compute(flops_total=..., flops_per_sample=..., method=...)` in
+  fitting and inference steps, with whichever of the two counts you have. Choose `method` by how the number
+  was obtained:
+  - `analytic` (preferred): a closed-form count over parameters and tokens actually processed. For dense
+    transformers, training is about `6 * n_params * n_tokens` and inference (one forward pass) about
+    `2 * n_params * n_tokens`. Use non-embedding parameters, count tokens over every epoch actually run,
+    including padding the model computes on, and add the attention term (`~6 * n_layers * context * d_model`
+    per token for training) when contexts are long. Write the formula in the code next to the call.
+  - `profiler`: counted while running, for example with `torch.utils.flop_counter.FlopCounterMode` over one
+    representative training step, then scaled by the number of steps. Use it when the architecture has no
+    reliable closed form. Don't profile the whole run, because the counter slows execution.
+  - `estimate`: a rough figure, for example trees as `n_trees * n_samples * depth` comparisons, or a linear
+    model as `2 * n_features * n_samples * n_iterations`. These are operation counts, not floating-point
+    work. For tree and linear models you may also leave compute unreported. A missing figure is better than
+    a misleading one.
+- **Top features (opt-in).** `meds_algorithm.report_top_features(features, top_k=20, min_subjects=20)` takes
+  `(code, importance, n_subjects)` triples. `n_subjects` is the number of distinct *training* subjects with
+  the code. Codes seen in fewer than `min_subjects` subjects are dropped before ranking, and the floor
+  cannot go below 20. Only rank, code and rounded importance are written, never the counts. Feature names
+  can still reveal something about a small cohort (a rare diagnosis or a local code), so the call MUST sit
+  behind a configuration field such as `report_top_features: bool = False` that is off by default. Enable
+  it only for runs whose results may name codes. Report only importances the model already has (for
+  example tree gain or standardized linear coefficients). Do not run an extra attribution pass just to
+  fill this in.
+
+Call these functions only from the process that runs the command; data-loader worker processes cannot
+report. A later call replaces the earlier one. Outside a command (for example a unit test that calls a
+helper directly) the calls warn and record nothing. Invalid values raise, so test the code path that
+reports. Record the reported status, iterations and FLOPs (with their method) in `IMPLEMENTATION_REPORT.md`.
+
 ### Efficiency at realistic scale
 
 The synthetic fixture and the demo are small: an implementation can pass every gate and still be orders of

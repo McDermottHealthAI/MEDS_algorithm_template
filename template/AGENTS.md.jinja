@@ -48,5 +48,9 @@ for material unresolved choices; exploratory assumptions require explicit opt-in
   demo and again before the selected full-data run; do not infer data access or cluster authorization.
 - Submit cluster jobs only from the recorded SHA of a clean, committed, pushed revision. Use the approved
   external full-data `work/` task bundle, record its registry digest, and synchronize structured results.
+- In fitting steps call `meds_algorithm.report_training(...)`, and where FLOPs are known `report_compute(...)`
+  (analytic formula preferred, `profiler` via `torch.utils.flop_counter.FlopCounterMode`, `estimate` or
+  omit for trees/linear models). `report_top_features` names codes: call it only behind a config flag that
+  defaults to off. See "Report run facts" in the guide.
 - Report exact source revisions, commands, coverage, and measurements in `IMPLEMENTATION_REPORT.md`.
 - Do not commit datasets, checkpoints, credentials, or raw cluster logs.
