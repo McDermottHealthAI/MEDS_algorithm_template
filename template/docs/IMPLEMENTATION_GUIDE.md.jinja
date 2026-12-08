@@ -293,6 +293,9 @@ the training split only (SPEC section 2.1).
 {% endif %}## 5. Complete operational interfaces
 
 Finalize `algorithms/<profile>/model.yaml`, `requirements.txt`, `tests/e2e.py`, and `slurm/config.sh`.
+In `model.yaml`, check the commented `display_name` (the name the MEDS-DEV website shows instead of the key,
+e.g. `MEDS-Tab (tiny)`): write it as the source authors do, with the variant in parentheses, and uncomment it
+once the pinned MEDS-DEV revision accepts it (MEDS-DEV PR #476).
 Configure representative config instances in `tests/conftest.py`; the acceptance suite is inherited from
 `meds-algorithm[conformance]`, so its test bodies must not be copied or overridden. The local adapter runs the
 real selected profile via `run_e2e(tmp_path, profile=..., **inputs)`. The MEDS-DEV adapter supplies its isolated invocation. The MIMIC adapter locates/builds the demo

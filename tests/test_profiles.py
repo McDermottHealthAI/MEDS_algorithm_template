@@ -149,6 +149,32 @@ def test_descriptors_dispatch_only_their_profile_with_complete_arguments(multi):
             assert "input_embeddings_dir=" in commands["supervised"]["predict"]
 
 
+def test_descriptors_suggest_distinct_display_names(multi, tmp_path):
+    names = []
+    for profile in ALGORITHM_PROFILES:
+        text = (multi / "algorithms" / profile / "model.yaml").read_text()
+        (line,) = [line for line in text.splitlines() if line.strip().startswith("# display_name:")]
+        uncommented = text.replace(line, line.replace("# ", "", 1))
+        metadata = yaml.safe_load(uncommented)["metadata"]
+        assert metadata["display_name"].startswith("Minimal MEDS Algorithm (")
+        names.append(metadata["display_name"])
+    assert len(set(names)) == len(names)
+
+    single = tmp_path / "single"
+    run_copy(
+        str(TEMPLATE_REPO),
+        str(single),
+        data={"algorithm_name": "RETAIN: v2", "algorithm_slug": "retain", "profiles": ["probe"]},
+        defaults=True,
+        unsafe=True,
+        quiet=True,
+    )
+    text = (single / "algorithms/probe/model.yaml").read_text()
+    assert "display_name" not in yaml.safe_load(text)["metadata"]
+    uncommented = text.replace("# display_name:", "display_name:")
+    assert yaml.safe_load(uncommented)["metadata"]["display_name"] == "RETAIN: v2"
+
+
 def test_registration_keeps_profile_descriptors_separate(multi, tmp_path):
     from meds_algorithm.integrations.meds_dev import register
 

@@ -84,7 +84,7 @@ so the command remains usable if formatting/bootstrap tasks are added later.
 
 | Question | Meaning |
 |---|---|
-| `algorithm_name` | Human-readable algorithm name. |
+| `algorithm_name` | Human-readable algorithm name. Also suggested, commented out, as `metadata.display_name` in each `algorithms/<profile>/model.yaml`, with the profile in parentheses when there are several profiles. |
 | `algorithm_slug` | Importable Python package and MEDS-DEV algorithm identifier. |
 | `package_name` | PyPI distribution name; defaults to the slug with hyphens, independently of the import/CLI. |
 | `repository_url`, `license_expression` | Canonical HTTPS URL and chosen SPDX license; may be blank initially but required for release, together with a LICENSE file. |

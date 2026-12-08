@@ -3,6 +3,8 @@
 {% set infer_step = 'infer_embeddings' if profile == 'probe' else 'infer_trajectories' %}
 {% set inference_kind = 'embeddings' if profile == 'probe' else 'trajectories' %}
 {% set algorithm_kind = {'supervised':'supervised_algorithm', 'finetune':'finetuned_algorithm', 'probe':'probe_algorithm'}.get(profile) %}
+{% set variant = {'supervised':'supervised', 'finetune':'fine-tuned', 'probe':'probe', 'zero_shot_direct':'zero-shot, direct', 'zero_shot_materialized':'zero-shot, materialized', 'predict_only':'predict-only'}[profile] %}
+{% set display_name = algorithm_name if profiles | length == 1 else algorithm_name ~ ' (' ~ variant ~ ')' %}
 ## MEDS-DEV descriptor for {{ algorithm_name }}. This retains the established command-slot interface.
 ## Each MEDS-DEV run directory {output_dir} holds this run's artifacts as sibling subdirectories (data/,
 ## pretrained/, algorithm/, embeddings/ or trajectories/, predictions/): MEDS-DEV keeps its own cmd.sh and .done marker in
@@ -10,6 +12,10 @@
 {% if profile in ['zero_shot_direct', 'zero_shot_materialized'] %}## Zero-shot commands receive the task itself through {task_criteria_path}, which needs the MEDS-DEV
 ## passthrough described in SPEC.md section 2.4 (the analogue of {predicates_path}).
 {% endif %}metadata:
+  ## display_name: the name readers see (e.g. on the MEDS-DEV website) instead of the key. Write it as the
+  ## authors do, with the variant in parentheses, and keep it unique across MEDS-DEV models. Uncomment it once
+  ## the pinned MEDS-DEV revision accepts it (MEDS-DEV PR #476): older revisions reject unknown metadata keys.
+  # display_name: {{ display_name | tojson }}
   description: "{{ algorithm_description }}"
   contacts:
     - name: "{{ author_name }}"
