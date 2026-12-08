@@ -1,45 +1,97 @@
-{% set command = algorithm_slug | replace('_', '-') %}{% set train_step = {'supervised':'train_supervised', 'finetune':'train_finetune', 'probe':'train_probe'}.get(profile) %}
-{% set predict_step = 'predict_only' if profile == 'predict_only' else 'predict_' + profile %}
-{% set infer_step = 'infer_embeddings' if profile == 'probe' else 'infer_trajectories' %}
-{% set inference_kind = 'embeddings' if profile == 'probe' else 'trajectories' %}
-{% set algorithm_kind = {'supervised':'supervised_algorithm', 'finetune':'finetuned_algorithm', 'probe':'probe_algorithm'}.get(profile) %}
-{% set variant = {'supervised':'supervised', 'finetune':'fine-tuned', 'probe':'probe', 'zero_shot_direct':'zero-shot, direct', 'zero_shot_materialized':'zero-shot, materialized', 'predict_only':'predict-only'}[profile] %}
-{% set display_name = algorithm_name if profiles | length == 1 else algorithm_name ~ ' (' ~ variant ~ ')' %}
-## MEDS-DEV descriptor for {{ algorithm_name }}. This retains the established command-slot interface.
-## Each MEDS-DEV run directory {output_dir} holds this run's artifacts as sibling subdirectories (data/,
-## pretrained/, algorithm/, embeddings/ or trajectories/, predictions/): MEDS-DEV keeps its own cmd.sh and .done marker in
-## {output_dir}, and artifacts are published by publishing their own destination directory.
-{% if profile in ['zero_shot_direct', 'zero_shot_materialized'] %}## Zero-shot commands receive the task itself through {task_criteria_path}, which needs the MEDS-DEV
-## passthrough described in SPEC.md section 2.4 (the analogue of {predicates_path}).
+{% set command = algorithm_slug | replace('_', '-') %}{% set predicates = ' external_predicates_file={predicates_path}' if uses_predicates else '' -%}
+{% set algorithm_kind = {'supervised':'supervised_algorithm', 'finetune':'finetuned_algorithm', 'probe':'probe_algorithm'}.get(profile) -%}
+{% set variant = {'supervised':'supervised', 'finetune':'fine-tuned', 'probe':'probe', 'zero_shot_direct':'zero-shot, direct', 'zero_shot_materialized':'zero-shot, materialized', 'predict_only':'predict-only'}[profile] -%}
+{% set display_name = algorithm_name if profiles | length == 1 else algorithm_name ~ ' (' ~ variant ~ ')' -%}
+## MEDS-DEV descriptor for {{ algorithm_name }}, profile {{ profile }}: one command per step of the profile.
+## MEDS-DEV runs preprocess_data{% if profile not in ['supervised', 'predict_only'] %} and pretrain{% endif %} once per dataset, shared by every task, and the other steps once per
+## task; the last step is the predict step. Each step writes its artifact to a new subdirectory of its own
+## {step_dir} (data/, pretrained/, algorithm/, embeddings/ or trajectories/, predictions/) and reads an earlier
+## step's artifact under {<step>_dir}. MEDS-DEV keeps its cmd.sh and .done marker next to {step_dir}.
+{% if profile in ['zero_shot_direct', 'zero_shot_materialized'] %}## Zero-shot predict steps receive the task itself through {task_criteria_path} (SPEC.md section 2.4).
 {% endif %}metadata:
-  ## display_name: the name readers see (e.g. on the MEDS-DEV website) instead of the key. Write it as the
-  ## authors do, with the variant in parentheses, and keep it unique across MEDS-DEV models. Uncomment it once
-  ## the pinned MEDS-DEV revision accepts it (MEDS-DEV PR #476): older revisions reject unknown metadata keys.
-  # display_name: {{ display_name | tojson }}
+  ## The name readers see (e.g. on the MEDS-DEV website) instead of the registered key. Write it as the
+  ## authors do, with the variant in parentheses, and keep it unique across MEDS-DEV models.
+  display_name: {{ display_name | tojson }}
   description: "{{ algorithm_description }}"
   contacts:
     - name: "{{ author_name }}"
       email: "{{ author_email }}"
+profile: {{ profile }}
+steps:
+  preprocess_data: >-
+    {{ command }} preprocess_data --profile {{ profile }}
+    external_meds_dir={dataset_dir}{{ predicates }} output_data_dir={step_dir}/data do_overwrite=true
+{% if profile in ['finetune', 'probe', 'zero_shot_direct', 'zero_shot_materialized'] %}
+  pretrain: >-
+    {{ command }} pretrain --profile {{ profile }}
+    input_data_dir={preprocess_data_dir}/data output_pretrained_algorithm_dir={step_dir}/pretrained
+{% endif -%}
+{% if profile == 'supervised' %}
+  train_supervised: >-
+    {{ command }} train_supervised --profile {{ profile }}
+    input_data_dir={preprocess_data_dir}/data external_labels_dir={labels_dir}
+    output_{{ algorithm_kind }}_dir={step_dir}/algorithm
 
-commands:
-{% if profile in ['finetune', 'probe', 'zero_shot_direct', 'zero_shot_materialized'] %}  unsupervised:
-    train: |-
-      {{ command }} preprocess_data --profile {{ profile }} external_meds_dir={dataset_dir}{% if uses_predicates %} external_predicates_file={predicates_path}{% endif %} output_data_dir={output_dir}/data do_overwrite=true
-      {{ command }} pretrain --profile {{ profile }} input_data_dir={output_dir}/data output_pretrained_algorithm_dir={output_dir}/pretrained
-{% endif %}  supervised:
-{% if profile in ['supervised', 'finetune', 'probe'] %}    train: |-
-{% if profile == 'supervised' %}      {{ command }} preprocess_data --profile {{ profile }} external_meds_dir={dataset_dir}{% if uses_predicates %} external_predicates_file={predicates_path}{% endif %} output_data_dir={output_dir}/data do_overwrite=true
-{% endif %}{% if profile == 'probe' %}      {{ command }} {{ infer_step }} --profile {{ profile }} input_data_dir={model_initialization_dir}/data input_pretrained_algorithm_dir={model_initialization_dir}/pretrained external_index_dir={labels_dir} splits=[train,tuning,held_out] output_{{ inference_kind }}_dir={output_dir}/{{ inference_kind }} do_overwrite=true
-      {{ command }} {{ train_step }} --profile {{ profile }} external_labels_dir={labels_dir} input_{{ inference_kind }}_dir={output_dir}/{{ inference_kind }} output_{{ algorithm_kind }}_dir={output_dir}/algorithm
-{% elif profile == 'finetune' %}      {{ command }} {{ train_step }} --profile {{ profile }} input_data_dir={model_initialization_dir}/data input_pretrained_algorithm_dir={model_initialization_dir}/pretrained external_labels_dir={labels_dir} output_{{ algorithm_kind }}_dir={output_dir}/algorithm
-{% else %}      {{ command }} {{ train_step }} --profile {{ profile }} input_data_dir={output_dir}/data external_labels_dir={labels_dir} output_{{ algorithm_kind }}_dir={output_dir}/algorithm
-{% endif %}
-{% else %}    train: null
-{% endif %}    predict: |-
-{% if profile == 'predict_only' %}      {{ command }} preprocess_data --profile {{ profile }} external_meds_dir={dataset_dir}{% if uses_predicates %} external_predicates_file={predicates_path}{% endif %} output_data_dir={output_dir}/data do_overwrite=true
-{% elif profile == 'zero_shot_materialized' %}      {{ command }} {{ infer_step }} --profile {{ profile }} input_data_dir={model_initialization_dir}/data input_pretrained_algorithm_dir={model_initialization_dir}/pretrained external_index_dir={labels_dir} splits=[{split}] output_{{ inference_kind }}_dir={output_dir}/{{ inference_kind }} do_overwrite=true
-{% endif %}{% if profile in ['supervised', 'finetune', 'probe'] %}      {{ command }} {{ predict_step }} --profile {{ profile }} {% if profile == 'probe' %}input_embeddings_dir="$(meds-algorithm-resolve-input {model_initialization_dir}/algorithm input_embeddings_dir)"{% else %}input_data_dir="$(meds-algorithm-resolve-input {model_initialization_dir}/algorithm input_data_dir)"{% endif %} input_{{ algorithm_kind }}_dir={model_initialization_dir}/algorithm external_index_dir={labels_dir} splits=[{split}] output_predictions_dir={output_dir}/predictions do_overwrite=true external_evaluation_labels_dir={labels_dir}
-{% elif profile == 'zero_shot_materialized' %}      {{ command }} {{ predict_step }} --profile {{ profile }} input_data_dir={model_initialization_dir}/data external_meds_dir={dataset_dir} input_{{ inference_kind }}_dir={output_dir}/{{ inference_kind }} external_index_dir={labels_dir} external_task_criteria_file={task_criteria_path}{% if uses_predicates %} external_predicates_file={predicates_path}{% endif %} splits=[{split}] output_predictions_dir={output_dir}/predictions do_overwrite=true external_evaluation_labels_dir={labels_dir}
-{% elif profile == 'zero_shot_direct' %}      {{ command }} {{ predict_step }} --profile {{ profile }} input_data_dir={model_initialization_dir}/data input_pretrained_algorithm_dir={model_initialization_dir}/pretrained external_index_dir={labels_dir} external_task_criteria_file={task_criteria_path}{% if uses_predicates %} external_predicates_file={predicates_path}{% endif %} splits=[{split}] output_predictions_dir={output_dir}/predictions do_overwrite=true external_evaluation_labels_dir={labels_dir}
-{% else %}      {{ command }} {{ predict_step }} --profile {{ profile }} input_data_dir={output_dir}/data external_index_dir={labels_dir} splits=[{split}] output_predictions_dir={output_dir}/predictions do_overwrite=true external_evaluation_labels_dir={labels_dir}
+  predict_supervised: >-
+    {{ command }} predict_supervised --profile {{ profile }}
+    input_data_dir={preprocess_data_dir}/data input_{{ algorithm_kind }}_dir={train_supervised_dir}/algorithm
+    external_index_dir={labels_dir} splits=[{split}] external_evaluation_labels_dir={labels_dir}
+    output_predictions_dir={step_dir}/predictions do_overwrite=true
+{% elif profile == 'finetune' %}
+  train_finetune: >-
+    {{ command }} train_finetune --profile {{ profile }}
+    input_data_dir={preprocess_data_dir}/data input_pretrained_algorithm_dir={pretrain_dir}/pretrained
+    external_labels_dir={labels_dir} output_{{ algorithm_kind }}_dir={step_dir}/algorithm
+
+  predict_finetune: >-
+    {{ command }} predict_finetune --profile {{ profile }}
+    input_data_dir={preprocess_data_dir}/data input_{{ algorithm_kind }}_dir={train_finetune_dir}/algorithm
+    external_index_dir={labels_dir} splits=[{split}] external_evaluation_labels_dir={labels_dir}
+    output_predictions_dir={step_dir}/predictions do_overwrite=true
+{% elif profile == 'probe' %}
+  ## Embeds every labelled key of every split, so the probe can be applied to any split.
+  infer_embeddings: >-
+    {{ command }} infer_embeddings --profile {{ profile }}
+    input_data_dir={preprocess_data_dir}/data input_pretrained_algorithm_dir={pretrain_dir}/pretrained
+    external_index_dir={labels_dir} splits=[train,tuning,held_out]
+    output_embeddings_dir={step_dir}/embeddings do_overwrite=true
+
+  train_probe: >-
+    {{ command }} train_probe --profile {{ profile }}
+    input_embeddings_dir={infer_embeddings_dir}/embeddings external_labels_dir={labels_dir}
+    output_{{ algorithm_kind }}_dir={step_dir}/algorithm
+
+  predict_probe: >-
+    {{ command }} predict_probe --profile {{ profile }}
+    input_embeddings_dir={infer_embeddings_dir}/embeddings input_{{ algorithm_kind }}_dir={train_probe_dir}/algorithm
+    external_index_dir={labels_dir} splits=[{split}] external_evaluation_labels_dir={labels_dir}
+    output_predictions_dir={step_dir}/predictions do_overwrite=true
+{% elif profile == 'zero_shot_direct' %}
+  predict_zero_shot_direct: >-
+    {{ command }} predict_zero_shot_direct --profile {{ profile }}
+    input_data_dir={preprocess_data_dir}/data input_pretrained_algorithm_dir={pretrain_dir}/pretrained
+    external_index_dir={labels_dir} external_task_criteria_file={task_criteria_path}{{ predicates }}
+    splits=[{split}] external_evaluation_labels_dir={labels_dir}
+    output_predictions_dir={step_dir}/predictions do_overwrite=true
+{% elif profile == 'zero_shot_materialized' %}
+  ## Generates futures for the task's keys (no label is read). Only the predict step sees {split}, so futures
+  ## are generated for held_out, the split MEDS-DEV predicts by default.
+  infer_trajectories: >-
+    {{ command }} infer_trajectories --profile {{ profile }}
+    input_data_dir={preprocess_data_dir}/data input_pretrained_algorithm_dir={pretrain_dir}/pretrained
+    external_index_dir={labels_dir} splits=[held_out]
+    output_trajectories_dir={step_dir}/trajectories do_overwrite=true
+
+  predict_zero_shot_materialized: >-
+    {{ command }} predict_zero_shot_materialized --profile {{ profile }}
+    input_data_dir={preprocess_data_dir}/data external_meds_dir={dataset_dir}
+    input_trajectories_dir={infer_trajectories_dir}/trajectories external_index_dir={labels_dir}
+    external_task_criteria_file={task_criteria_path}{{ predicates }}
+    splits=[{split}] external_evaluation_labels_dir={labels_dir}
+    output_predictions_dir={step_dir}/predictions do_overwrite=true
+{% else %}
+  predict_only: >-
+    {{ command }} predict_only --profile {{ profile }}
+    input_data_dir={preprocess_data_dir}/data external_index_dir={labels_dir} splits=[{split}]
+    external_evaluation_labels_dir={labels_dir} output_predictions_dir={step_dir}/predictions do_overwrite=true
 {% endif %}

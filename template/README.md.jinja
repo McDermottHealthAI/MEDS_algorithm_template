@@ -128,14 +128,14 @@ uv run pytest -m real_data -rs
 
 - The default suite runs the local end-to-end adapter and contract tests.
 - `meds_dev` registers `algorithms/<profile>/model.yaml`, installs this repository from `requirements.txt` in an isolated
-  environment, and executes MEDS-DEV's real command slots.
+  environment, and runs every step of the profile through `meds-dev-model`.
 - `real_data` runs the full selected algorithm profile on the MEDS-DEV MIMIC-IV demo, the pinned
   `mortality/in_icu/first_24h` task, and MEDS-DEV's
   MIMIC predicates. Set `MEDS_DEMO_DIR` to reuse an existing demo and `MEDS_DEV_DIR` to reuse a checkout.
 
-Automatic provisioning pins MEDS-DEV PR #330's tested commit, which has the `{predicates_path}`
-passthrough (PR #325){% if 'zero_shot_direct' in profiles or 'zero_shot_materialized' in profiles %} and the
-`{task_criteria_path}` passthrough this zero-shot algorithm needs{% endif %}. Set `MEDS_DEV_REF` to use another
+Automatic provisioning pins a tested commit of MEDS-DEV `main`, which runs the `profile`/`steps`
+descriptors and has the `{predicates_path}` variable{% if 'zero_shot_direct' in profiles or 'zero_shot_materialized' in profiles %} and the
+`{task_criteria_path}` variable this zero-shot algorithm needs{% endif %}. Set `MEDS_DEV_REF` to use another
 revision containing those capabilities. A checkout supplied through `MEDS_DEV_DIR` is checked and fails
 clearly if it cannot populate them.
 

@@ -84,7 +84,7 @@ so the command remains usable if formatting/bootstrap tasks are added later.
 
 | Question | Meaning |
 |---|---|
-| `algorithm_name` | Human-readable algorithm name. Also suggested, commented out, as `metadata.display_name` in each `algorithms/<profile>/model.yaml`, with the profile in parentheses when there are several profiles. |
+| `algorithm_name` | Human-readable algorithm name. Also the `metadata.display_name` of each `algorithms/<profile>/model.yaml` (the name the MEDS-DEV website shows), with the profile in parentheses when there are several profiles. |
 | `algorithm_slug` | Importable Python package and MEDS-DEV algorithm identifier. |
 | `package_name` | PyPI distribution name; defaults to the slug with hyphens, independently of the import/CLI. |
 | `repository_url`, `license_expression` | Canonical HTTPS URL and chosen SPDX license; may be blank initially but required for release, together with a LICENSE file. |
@@ -166,10 +166,11 @@ the same task definitions and labels. Selecting another full dataset does not ch
 Set `MEDS_DEV_DIR=/path/to/MEDS-DEV` to reuse a checkout and `MEDS_DEMO_DIR=/path/to/demo` to reuse the
 dataset. A bare test run never clones MEDS-DEV or downloads MIMIC data.
 
-Until MEDS-DEV PR #330 is merged, automatic integration provisioning pins its head commit
-`19a8aa3417fae3586b2e8f0f17aba19ddb0560d4`. That commit is on top of `dev`, so it supplies both the
-`predicates_path` passthrough (PR #325) and the `task_criteria_path` passthrough that zero-shot profiles
-use. Set `MEDS_DEV_REF` to select another revision containing those capabilities. Reused `MEDS_DEV_DIR`
+Automatic integration provisioning pins MEDS-DEV `main` at `ec074667122d11295a34cf8743fd713b45f00a81`
+(through `meds-algorithm`). It has the `profile`/`steps` `model.yaml` that generated descriptors use
+(PR #380), the `{predicates_path}` variable (PR #325), the `{task_criteria_path}` variable that zero-shot
+profiles use (PR #330) and `metadata.display_name` (PR #476). Set `MEDS_DEV_REF` to select another
+revision containing those capabilities. Reused `MEDS_DEV_DIR`
 checkouts are capability-checked rather than silently using a algorithm-side fallback. Only zero-shot
 repositories require `task_criteria_path`.
 
