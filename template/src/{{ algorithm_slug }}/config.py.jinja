@@ -14,6 +14,8 @@ class {{ algorithm_class }}Config(AlgorithmConfig):
     For neural algorithms, consider NNConfig from core instead of duplicating its settings.
     Supply source-defined defaults and document how its capacity multiplier scales the architecture;
     call super().validate() when extending inherited constraints. See the installed architecture guide.
+    For scaling studies (isoFLOP curves, scale-ladder), extend ScalableNNConfig instead; see its
+    "Scaling studies" section.
     Inherited additional_predicates_file optionally extends dataset predicates during preprocessing.
     Select it per dataset in config_file; relative paths resolve against that configuration file.
     """

@@ -18,6 +18,9 @@ for material unresolved choices; exploratory assumptions require explicit opt-in
 - Implement typed profile methods on `{{ algorithm_class }}`; keep source-defined settings in frozen `{{ algorithm_class }}Config`.
 - For neural algorithms with matching semantics, reuse core `NNConfig`; document the capacity-multiplier mapping,
   preserve inherited validation with `super().validate()`, and test the settings' actual effect.
+- Only when scaling studies (isoFLOP curves, scale-ladder) are requested, extend core `ScalableNNConfig` instead:
+  non-embedding `n_params()`, FLOPs per token including the output projection, `with_data` for dataset values, and
+  a `train_flops_budget` pretrain that writes `scaling/run.json` through `TrainingCurve` (architecture guide).
 - Use core's runner for CLI and test execution. Methods write payloads into staging and return
   `PayloadMetadata`; core owns publication, measurements and reserved manifest/config/request files.
 - Keep object-oriented code minimalist and auditable: cohesive components, explicit dependencies,

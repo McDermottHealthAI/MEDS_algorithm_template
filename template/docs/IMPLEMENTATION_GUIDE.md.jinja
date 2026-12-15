@@ -83,6 +83,13 @@ and call `super().validate()` when adding constraints. Test that each field affe
 The installed architecture guide contains the canonical example and scaling guidance. Cohort selection
 belongs upstream; actual parameter counts and consumed data must be measured separately.
 
+Scaling studies are optional. When requested, extend core `ScalableNNConfig` (a child of `NNConfig`): report
+non-embedding parameters (`n_params()`) and training FLOPs per token including the output projection
+(`train_flops_per_token(context)`), read dataset values those need with `with_data(prepared_data_dir)`, give your
+own architecture for a target size (`config_for_params`), declare `SCHEDULES`, and make `pretrain` with
+`train_flops_budget` train to that budget without early stopping and write `scaling/run.json` with `TrainingCurve`.
+Read "Scaling studies" in the installed architecture guide; scale-ladder's `meds_algorithm` family then plans runs.
+
 For dataset-specific feature additions, set inherited `additional_predicates_file` in the selected
 configuration file. Core composes it during preprocessing, rejects duplicate names, and persists
 `resolved_feature_predicates.yaml` with provenance. Read `request.predicates_file`; do not merge again

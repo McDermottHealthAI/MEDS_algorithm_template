@@ -65,6 +65,10 @@ behavior, internal temporal cutoffs (for example, that inputs and states at T ar
 weights where applicable, payload compatibility, configuration effects and fresh-process reconstruction.
 Neural configuration tests should prove that capacity, learning rate, batch size, weight decay and dropout
 control the intended code. The generated config round-trip test alone does not prove that.
+If the configuration extends `ScalableNNConfig`, the inherited `test_scaling_interface_is_consistent` checks its
+scaling methods on the listed configurations (set any dataset values their counts need). Also test `n_params()` and
+the FLOP count against the instantiated network, and run a small budget pretrain checked with
+`meds_algorithm.conformance.scaling.assert_training_curve`.
 
 Keep a short what/why entry here for each added scientific test. Report exact pass/skip counts and
 explain remaining skips. Completing another profile must not mask missing evidence in an existing one.
