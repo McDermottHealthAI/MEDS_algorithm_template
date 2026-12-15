@@ -221,6 +221,9 @@ and [shared-package assessment](https://meds-algorithm.readthedocs.io/en/latest/
 
 - Generate projects using `meds-algorithm==0.4.0a8`. `algorithms/<profile>/model.yaml` is MEDS-DEV's `profile`/`steps`
   format, which MEDS-DEV `main` requires, with a `metadata.display_name`. Regenerate or migrate existing descriptors.
+- Generated guidance (`AGENTS.md`, `docs/IMPLEMENTATION_GUIDE.md`, `docs/TESTING.md`, `config.py`) describes the
+  optional scaling interface, `ScalableNNConfig` (McDermottHealthAI/meds-algorithm#32), for algorithms that should
+  support scaling studies. It needs the meds-algorithm release that ships it: bump the pins to that release.
 
 ### 0.4.0a4 (2026-11-24)
 
