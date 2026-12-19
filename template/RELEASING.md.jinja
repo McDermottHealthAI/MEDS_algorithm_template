@@ -99,3 +99,18 @@ The source archive uses an explicit file allowlist; review its contents before p
 Access installed profile YAMLs with `importlib.resources.files("{{ algorithm_slug }}") / "resources" /
 "algorithms"`. SLURM shell scripts and implementation reports remain checkout tooling. Large pretrained
 weights should be retrieved as separately versioned artifacts, not silently embedded in a wheel.
+
+## Propose it to MEDS-DEV
+
+Once `{{ package_name }}==$version` installs from PyPI, register each profile in a fork of
+[MEDS-DEV](https://github.com/Medical-Event-Data-Standard/MEDS-DEV), pinned to that release:
+
+```bash
+uv run meds-algorithm-add-to-meds-dev --meds-dev /path/to/MEDS-DEV --name {{ algorithm_slug }} --profile <profile> --pin
+```
+
+This writes `src/MEDS_DEV/models/{{ algorithm_slug }}/<profile>/`, the MEDS-DEV model `{{ algorithm_slug }}/<profile>`,
+whose `requirements.txt` installs `{{ package_name }}==$version` and whose starter `README.md` you complete
+(then remove its first line so that registering again keeps it). Without `--pin`, `requirements.txt`
+installs this checkout, which only works on your machine. Then open the pull request to MEDS-DEV's `dev`
+branch; MEDS-DEV's contribute guide covers running it and submitting results.

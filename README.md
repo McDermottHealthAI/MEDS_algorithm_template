@@ -13,7 +13,7 @@ contract-first MEDS algorithm repositories.
 
 Shared contracts and the canonical specification live in
 [`meds-algorithm`](https://github.com/McDermottHealthAI/meds-algorithm). Generated repositories pin its PyPI release
-`meds-algorithm==0.4.0a10` for reproducible installations.
+`meds-algorithm==0.4.0a11` for reproducible installations.
 The core owns the reusable infrastructure and conformance helpers; generated repositories import it directly.
 
 The template fixes the external contract—MEDS input, six algorithm profiles and standard arguments, typed
@@ -212,14 +212,17 @@ repositories. Files under `template/` are the generated payload; root tests
 validate that payload without imposing a algorithm implementation.
 
 Profile selection and the distinct version 4 step names are described in [profiles](https://meds-algorithm.readthedocs.io/en/latest/profiles/).
-See the [software contract](https://github.com/McDermottHealthAI/meds-algorithm/blob/v0.4.0a10/src/meds_algorithm/CONTRACT.md), [migration guide](https://meds-algorithm.readthedocs.io/en/latest/migration-v4/),
+See the [software contract](https://github.com/McDermottHealthAI/meds-algorithm/blob/v0.4.0a11/src/meds_algorithm/CONTRACT.md), [migration guide](https://meds-algorithm.readthedocs.io/en/latest/migration-v4/),
 and [shared-package assessment](https://meds-algorithm.readthedocs.io/en/latest/shared-package-assessment/).
 
 ## Changes
 
 ### Unreleased
 
-- Generate projects using `meds-algorithm==0.4.0a10` (0.4.0a8 and later). `algorithms/<profile>/model.yaml` is MEDS-DEV's `profile`/`steps`
+- Generate projects using `meds-algorithm==0.4.0a11` (0.4.0a8 and later). `meds-algorithm-add-to-meds-dev` (0.4.0a11)
+  registers a profile at `src/MEDS_DEV/models/<name>/<profile>/`, and `--pin` installs the released package there;
+  the generated `RELEASING.md` ends with proposing the algorithm to MEDS-DEV.
+- `algorithms/<profile>/model.yaml` (0.4.0a8 and later) is MEDS-DEV's `profile`/`steps`
   format, which MEDS-DEV `main` requires, with a `metadata.display_name`. Regenerate or migrate existing descriptors.
 - Generated guidance (`AGENTS.md`, `docs/IMPLEMENTATION_GUIDE.md`, `docs/TESTING.md`, `config.py`) describes the
   optional scaling interface, `ScalableNNConfig` (new in `meds-algorithm` 0.4.0a10), for algorithms that should

@@ -173,11 +173,11 @@ def test_registration_keeps_profile_descriptors_separate(multi, tmp_path):
         register(multi, dev, "algorithm")
     for profile in ALGORITHM_PROFILES:
         path = register(multi, dev, "algorithm", profile)
-        assert path.name == f"algorithm__{profile}"
+        assert path == (dev / "src/MEDS_DEV/models/algorithm" / profile).resolve()
         assert (path / "model.yaml").read_bytes() == (
             multi / "algorithms" / profile / "model.yaml"
         ).read_bytes()
-        assert str(multi.resolve()) in (path / "requirements.txt").read_text()
+        assert f"-e {multi.resolve().as_uri()}" in (path / "requirements.txt").read_text()
     with pytest.raises(ValueError):
         register(multi, dev, "../escape", "probe")
     with pytest.raises(ValueError):
